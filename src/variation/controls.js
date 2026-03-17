@@ -9,38 +9,27 @@ import {
 	PanelColorSettings,
 	useSetting,
 	__experimentalSpacingSizesControl as SpacingSizesControl,
+	__experimentalBorderRadiusControl as BorderRadiusControl,
 } from '@wordpress/block-editor';
 import {
 	TextControl,
 	BoxControl,
 	Notice,
 	Button,
+	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
+	BorderBoxControl,
 } from '@wordpress/components';
 import { createHigherOrderComponent } from '@wordpress/compose';
-import { useEffect, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 
 /**
  * Internal dependencies
  */
+import { MoreButtonPreview } from './components/more-button-preview';
 import { DropdownCustomizerModal } from './components/dropdown-customizer-modal';
-import {
-	DEFAULT_MENU_BACKGROUND_COLOR,
-	DEFAULT_MENU_BORDER,
-	DEFAULT_MENU_BORDER_RADIUS,
-	DEFAULT_MENU_BOX_SHADOW,
-	DEFAULT_MENU_ITEM_PADDING,
-	DEFAULT_MENU_ITEM_HOVER_BACKGROUND,
-	DEFAULT_MENU_ITEM_TEXT_COLOR,
-	DEFAULT_MENU_ITEM_HOVER_TEXT_COLOR,
-	DEFAULT_MENU_SUBMENU_INDENT,
-	DEFAULT_MENU_ITEM_SEPARATOR,
-	DEFAULT_SUBMENU_BACKGROUND_COLOR,
-	DEFAULT_SUBMENU_ITEM_HOVER_BACKGROUND,
-	DEFAULT_SUBMENU_ITEM_TEXT_COLOR,
-	DEFAULT_SUBMENU_ITEM_HOVER_TEXT_COLOR,
-} from './constants';
+import { tokens } from '../tokens';
 
 /**
  * Add DOM manipulation to disable 'always' overlay option when Priority+ is active
@@ -95,7 +84,7 @@ const addDisableAlwaysOption = createHigherOrderComponent((BlockEdit) => {
  */
 const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 	return (props) => {
-		const { name, attributes, setAttributes } = props;
+		const { name, attributes, setAttributes, clientId } = props;
 
 		if (name !== 'core/navigation') {
 			return <BlockEdit {...props} />;
@@ -120,8 +109,14 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 			priorityPlusToggleTextColor,
 			priorityPlusToggleTextColorHover,
 			priorityPlusTogglePadding,
+			priorityPlusToggleBorder,
+			priorityPlusToggleBorderRadius,
+			priorityPlusMobileCollapse = true,
 			overlayMenu,
 		} = attributes;
+
+		// Ref for the editor wrapper so the MoreButtonPreview can read nav item styles
+		const wrapperRef = useRef(null);
 
 		// State for dropdown customizer modal
 		const [isDropdownCustomizerOpen, setIsDropdownCustomizerOpen] =
@@ -177,6 +172,43 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 		// Get spacing sizes from theme.
 		const spacingSizes = useSetting('spacing.spacingSizes') || [];
 
+		// Get color palette for border controls.
+		const colors = useSetting('color.palette') || [];
+
+		// Helper to check if border has values.
+		const hasBorderValue = () => {
+			if (!priorityPlusToggleBorder) {
+				return false;
+			}
+			if (
+				priorityPlusToggleBorder.color ||
+				priorityPlusToggleBorder.width ||
+				priorityPlusToggleBorder.style
+			) {
+				return true;
+			}
+			return ['top', 'right', 'bottom', 'left'].some((side) => {
+				const s = priorityPlusToggleBorder[side];
+				return s && (s.color || s.width || s.style);
+			});
+		};
+
+		// Helper to check if border radius has values.
+		const hasBorderRadiusValue = () => {
+			if (!priorityPlusToggleBorderRadius) {
+				return false;
+			}
+			if (typeof priorityPlusToggleBorderRadius === 'string') {
+				return priorityPlusToggleBorderRadius !== '';
+			}
+			if (typeof priorityPlusToggleBorderRadius === 'object') {
+				return Object.values(priorityPlusToggleBorderRadius).some(
+					(v) => v && v !== ''
+				);
+			}
+			return false;
+		};
+
 		// Helper to check if padding has values.
 		const hasPaddingValue = () => {
 			if (!priorityPlusTogglePadding) {
@@ -187,7 +219,17 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 
 		return (
 			<>
-				<BlockEdit {...props} />
+				<div
+					className="priority-plus-navigation-editor-wrapper"
+					ref={wrapperRef}
+				>
+					<BlockEdit {...props} />
+					<MoreButtonPreview
+						attributes={attributes}
+						wrapperRef={wrapperRef}
+						clientId={clientId}
+					/>
+				</div>
 
 				<InspectorControls group="settings">
 					<Notice status="info" isDismissible={false}>
@@ -208,33 +250,33 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 							setAttributes({
 								priorityPlusToggleLabel: 'More',
 								priorityPlusMenuBackgroundColor:
-									DEFAULT_MENU_BACKGROUND_COLOR,
-								priorityPlusMenuBorder: DEFAULT_MENU_BORDER,
+									tokens.dropdown.backgroundColor,
+								priorityPlusMenuBorder: tokens.dropdown.border,
 								priorityPlusMenuBorderRadius:
-									DEFAULT_MENU_BORDER_RADIUS,
+									tokens.dropdown.borderRadius,
 								priorityPlusMenuBoxShadow:
-									DEFAULT_MENU_BOX_SHADOW,
+									tokens.dropdown.boxShadow,
 								priorityPlusMenuItemPadding:
-									DEFAULT_MENU_ITEM_PADDING,
+									tokens.dropdown.item.padding,
 								priorityPlusMenuItemHoverBackground:
-									DEFAULT_MENU_ITEM_HOVER_BACKGROUND,
+									tokens.dropdown.item.hoverBackground,
 								priorityPlusMenuItemTextColor:
-									DEFAULT_MENU_ITEM_TEXT_COLOR,
+									tokens.dropdown.item.textColor,
 								priorityPlusMenuItemHoverTextColor:
-									DEFAULT_MENU_ITEM_HOVER_TEXT_COLOR,
+									tokens.dropdown.item.hoverTextColor,
 								priorityPlusMenuSubmenuIndent: {
-									left: DEFAULT_MENU_SUBMENU_INDENT,
+									left: tokens.dropdown.submenu.indent,
 								},
 								priorityPlusMenuItemSeparator:
-									DEFAULT_MENU_ITEM_SEPARATOR,
+									tokens.dropdown.item.separator,
 								priorityPlusSubmenuBackgroundColor:
-									DEFAULT_SUBMENU_BACKGROUND_COLOR,
+									tokens.dropdown.submenu.backgroundColor,
 								priorityPlusSubmenuItemHoverBackground:
-									DEFAULT_SUBMENU_ITEM_HOVER_BACKGROUND,
+									tokens.dropdown.submenu.itemHoverBackground,
 								priorityPlusSubmenuItemTextColor:
-									DEFAULT_SUBMENU_ITEM_TEXT_COLOR,
+									tokens.dropdown.submenu.itemTextColor,
 								priorityPlusSubmenuItemHoverTextColor:
-									DEFAULT_SUBMENU_ITEM_HOVER_TEXT_COLOR,
+									tokens.dropdown.submenu.itemHoverTextColor,
 							})
 						}
 					>
@@ -269,6 +311,36 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 							/>
 						</ToolsPanelItem>
 						<ToolsPanelItem
+							hasValue={() => priorityPlusMobileCollapse !== true}
+							label={__(
+								'Mobile Collapse',
+								'priority-plus-navigation'
+							)}
+							onDeselect={() =>
+								setAttributes({
+									priorityPlusMobileCollapse: true,
+								})
+							}
+							isShownByDefault
+						>
+							<ToggleControl
+								label={__(
+									'Collapse all items on mobile',
+									'priority-plus-navigation'
+								)}
+								checked={priorityPlusMobileCollapse}
+								onChange={(value) =>
+									setAttributes({
+										priorityPlusMobileCollapse: value,
+									})
+								}
+								help={__(
+									'When enabled, all navigation items collapse into the toggle button at the mobile breakpoint.',
+									'priority-plus-navigation'
+								)}
+							/>
+						</ToolsPanelItem>
+						<ToolsPanelItem
 							hasValue={() => {
 								const {
 									priorityPlusMenuBackgroundColor,
@@ -298,33 +370,36 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 							onDeselect={() =>
 								setAttributes({
 									priorityPlusMenuBackgroundColor:
-										DEFAULT_MENU_BACKGROUND_COLOR,
-									priorityPlusMenuBorder: DEFAULT_MENU_BORDER,
+										tokens.dropdown.backgroundColor,
+									priorityPlusMenuBorder:
+										tokens.dropdown.border,
 									priorityPlusMenuBorderRadius:
-										DEFAULT_MENU_BORDER_RADIUS,
+										tokens.dropdown.borderRadius,
 									priorityPlusMenuBoxShadow:
-										DEFAULT_MENU_BOX_SHADOW,
+										tokens.dropdown.boxShadow,
 									priorityPlusMenuItemPadding:
-										DEFAULT_MENU_ITEM_PADDING,
+										tokens.dropdown.item.padding,
 									priorityPlusMenuItemHoverBackground:
-										DEFAULT_MENU_ITEM_HOVER_BACKGROUND,
+										tokens.dropdown.item.hoverBackground,
 									priorityPlusMenuItemTextColor:
-										DEFAULT_MENU_ITEM_TEXT_COLOR,
+										tokens.dropdown.item.textColor,
 									priorityPlusMenuItemHoverTextColor:
-										DEFAULT_MENU_ITEM_HOVER_TEXT_COLOR,
+										tokens.dropdown.item.hoverTextColor,
 									priorityPlusMenuSubmenuIndent: {
-										left: DEFAULT_MENU_SUBMENU_INDENT,
+										left: tokens.dropdown.submenu.indent,
 									},
 									priorityPlusMenuItemSeparator:
-										DEFAULT_MENU_ITEM_SEPARATOR,
+										tokens.dropdown.item.separator,
 									priorityPlusSubmenuBackgroundColor:
-										DEFAULT_SUBMENU_BACKGROUND_COLOR,
+										tokens.dropdown.submenu.backgroundColor,
 									priorityPlusSubmenuItemHoverBackground:
-										DEFAULT_SUBMENU_ITEM_HOVER_BACKGROUND,
+										tokens.dropdown.submenu
+											.itemHoverBackground,
 									priorityPlusSubmenuItemTextColor:
-										DEFAULT_SUBMENU_ITEM_TEXT_COLOR,
+										tokens.dropdown.submenu.itemTextColor,
 									priorityPlusSubmenuItemHoverTextColor:
-										DEFAULT_SUBMENU_ITEM_HOVER_TEXT_COLOR,
+										tokens.dropdown.submenu
+											.itemHoverTextColor,
 								})
 							}
 							isShownByDefault
@@ -459,6 +534,69 @@ const withPriorityPlusControls = createHigherOrderComponent((BlockEdit) => {
 									allowReset={true}
 								/>
 							)}
+						</ToolsPanelItem>
+					</ToolsPanel>
+					<ToolsPanel
+						label={__(
+							'Priority Plus Button Border',
+							'priority-plus-navigation'
+						)}
+						resetAll={() =>
+							setAttributes({
+								priorityPlusToggleBorder: undefined,
+								priorityPlusToggleBorderRadius: undefined,
+							})
+						}
+					>
+						<ToolsPanelItem
+							hasValue={hasBorderValue}
+							label={__('Border', 'priority-plus-navigation')}
+							onDeselect={() =>
+								setAttributes({
+									priorityPlusToggleBorder: undefined,
+								})
+							}
+							isShownByDefault
+						>
+							<BorderBoxControl
+								label={__('Border', 'priority-plus-navigation')}
+								colors={colors}
+								value={priorityPlusToggleBorder}
+								onChange={(value) =>
+									setAttributes({
+										priorityPlusToggleBorder: value,
+									})
+								}
+								enableAlpha={true}
+								enableStyle={true}
+								size="__unstable-large"
+							/>
+						</ToolsPanelItem>
+						<ToolsPanelItem
+							hasValue={hasBorderRadiusValue}
+							label={__(
+								'Border Radius',
+								'priority-plus-navigation'
+							)}
+							onDeselect={() =>
+								setAttributes({
+									priorityPlusToggleBorderRadius: undefined,
+								})
+							}
+							isShownByDefault
+						>
+							<BorderRadiusControl
+								label={__(
+									'Border Radius',
+									'priority-plus-navigation'
+								)}
+								values={priorityPlusToggleBorderRadius}
+								onChange={(value) =>
+									setAttributes({
+										priorityPlusToggleBorderRadius: value,
+									})
+								}
+							/>
 						</ToolsPanelItem>
 					</ToolsPanel>
 				</InspectorControls>

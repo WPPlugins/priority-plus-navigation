@@ -3,8 +3,8 @@
 
 Contributors:      areziaal
 Tags:              block, navigation, responsive, priority-plus
-Tested up to:      6.9
-Stable tag:        1.0.0
+Tested up to:      7.0
+Stable tag:        1.1.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ Key Features:
 
 * **Automatic Overflow Detection**: Continuously monitors available space and adjusts navigation visibility
 * **Responsive by Design**: Adapts to any screen size or container width
-* **Customizable Styling**: Full theme.json support for dropdown menu styling with CSS custom properties
+* **Customizable Styling**: Per-block dropdown menu styling via inspector controls, using CSS custom properties
 * **Customizable Labels**: Change the "More" button text and icon
 * **Seamless Integration**: Works beautifully with WordPress themes
 * **Performance Optimized**: Uses ResizeObserver for efficient layout calculations
@@ -61,32 +61,13 @@ Yes, the block is built with accessibility in mind, supporting keyboard navigati
 
 = Can I style the dropdown menu? =
 
-Absolutely! The dropdown menu can be fully customized through the block inspector or your theme's `theme.json` file. You can control:
+Absolutely! The dropdown menu can be fully customized through the block inspector. You can control:
 
 * Background color, item text color, and hover colors
 * Separate submenu colors for nested accordion items
 * Item spacing and hover effects
 * Multi-level navigation indentation
 * Box shadow, border radius, and item separators
-
-Example configuration in your theme's `theme.json`:
-
-`{
-  "version": 3,
-  "settings": {
-    "custom": {
-      "priorityPlusNavigation": {
-        "dropdown": {
-          "backgroundColor": "#f0f0f0",
-          "borderColor": "#999999",
-          "itemHoverBackgroundColor": "rgba(0, 0, 0, 0.08)"
-        }
-      }
-    }
-  }
-}`
-
-The plugin provides sensible defaults, and you only need to specify the properties you want to customize. For complete styling documentation, see the [GitHub repository](https://github.com/troychaplin/priority-plus-navigation/blob/main/docs/styling.md).
 
 == Screenshots ==
 
